@@ -1,113 +1,102 @@
-import Image from "next/image";
+"use client"
+
+import { useState } from "react"
+import SearchBar from "@/components/SearchBar"
+import MovieCard from "@/components/MovieCard"
+import LoadingSkeleton from "@/components/LoadingSkeleton"
+import { MovieInsightResponse, ApiError } from "@/types"
 
 export default function Home() {
+  const [isLoading, setIsLoading] = useState(false)
+  const [data, setData] = useState<MovieInsightResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSearch = async (imdbId: string) => {
+    setIsLoading(true)
+    setData(null)
+    setError(null)
+
+    try {
+      const res = await fetch(`/api/movie?id=${encodeURIComponent(imdbId)}`)
+      const json = await res.json()
+
+      if (!res.ok) {
+        const errJson = json as ApiError
+        setError(errJson.error || "Something went wrong.")
+      } else {
+        setData(json as MovieInsightResponse)
+      }
+    } catch {
+      setError("Network error. Please check your connection and try again.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between p-24">
-      <div className="z-10 w-full max-w-5xl items-center justify-between font-mono text-sm lg:flex">
-        <p className="fixed left-0 top-0 flex w-full justify-center border-b border-gray-300 bg-gradient-to-b from-zinc-200 pb-6 pt-8 backdrop-blur-2xl dark:border-neutral-800 dark:bg-zinc-800/30 dark:from-inherit lg:static lg:w-auto  lg:rounded-xl lg:border lg:bg-gray-200 lg:p-4 lg:dark:bg-zinc-800/30">
-          Get started by editing&nbsp;
-          <code className="font-mono font-bold">app/page.tsx</code>
-        </p>
-        <div className="fixed bottom-0 left-0 flex h-48 w-full items-end justify-center bg-gradient-to-t from-white via-white dark:from-black dark:via-black lg:static lg:size-auto lg:bg-none">
-          <a
-            className="pointer-events-none flex place-items-center gap-2 p-8 lg:pointer-events-auto lg:p-0"
-            href="https://vercel.com?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            By{" "}
-            <Image
-              src="/vercel.svg"
-              alt="Vercel Logo"
-              className="dark:invert"
-              width={100}
-              height={24}
-              priority
-            />
-          </a>
-        </div>
+    <main className="min-h-screen bg-[#0a0a0f] pb-20">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#f5c842] opacity-[0.03] rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-[#e84057] opacity-[0.03] rounded-full blur-3xl" />
       </div>
 
-      <div className="relative z-[-1] flex place-items-center before:absolute before:h-[300px] before:w-full before:-translate-x-1/2 before:rounded-full before:bg-gradient-radial before:from-white before:to-transparent before:blur-2xl before:content-[''] after:absolute after:-z-20 after:h-[180px] after:w-full after:translate-x-1/3 after:bg-gradient-conic after:from-sky-200 after:via-blue-200 after:blur-2xl after:content-[''] before:dark:bg-gradient-to-br before:dark:from-transparent before:dark:to-blue-700 before:dark:opacity-10 after:dark:from-sky-900 after:dark:via-[#0141ff] after:dark:opacity-40 sm:before:w-[480px] sm:after:w-[240px] before:lg:h-[360px]">
-        <Image
-          className="relative dark:drop-shadow-[0_0_0.3rem_#ffffff70] dark:invert"
-          src="/next.svg"
-          alt="Next.js Logo"
-          width={180}
-          height={37}
-          priority
-        />
+      <div className="relative max-w-5xl mx-auto px-4">
+        <header className="pt-16 pb-12 text-center">
+          <div className="flex items-center justify-center gap-1 mb-6 fade-up">
+            {Array.from({ length: 9 }).map((_, i) => (
+              <div
+                key={i}
+                className={`h-8 w-6 rounded-sm border border-[#2a2a38] ${i % 2 === 0 ? "bg-[#1a1a24]" : "bg-[#12121a]"}`}
+              />
+            ))}
+          </div>
+          <h1 className="font-display text-5xl md:text-6xl font-bold text-[#e8e8f0] fade-up">
+            Cine<span className="gold-shimmer">Insight</span>
+          </h1>
+          <p className="mt-3 text-[#6b6b8a] text-lg fade-up">
+            AI-powered movie intelligence from any IMDb ID
+          </p>
+          <div className="mt-8">
+            <SearchBar onSearch={handleSearch} isLoading={isLoading} />
+          </div>
+        </header>
+
+        {isLoading && <LoadingSkeleton />}
+
+        {error && !isLoading && (
+          <div className="max-w-xl mx-auto mt-8 p-5 bg-[#1a0a0f] border border-[#e84057]/30 rounded-2xl flex items-start gap-4 fade-up">
+            <div className="w-8 h-8 rounded-full bg-[#e84057]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#e84057">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+              </svg>
+            </div>
+            <div>
+              <h4 className="text-[#e84057] font-semibold text-sm mb-1">
+                Error
+              </h4>
+              <p className="text-[#9090a8] text-sm">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {data && !isLoading && <MovieCard data={data} />}
+
+        {!isLoading && !data && !error && (
+          <div className="text-center mt-16 fade-up">
+            <div className="text-6xl mb-4">🎬</div>
+            <p className="text-[#6b6b8a] text-sm">
+              Enter an IMDb ID above to get started
+            </p>
+            <p className="text-[#2a2a38] text-xs mt-1">
+              Example: tt0133093 (The Matrix)
+            </p>
+          </div>
+        )}
       </div>
 
-      <div className="mb-32 grid text-center lg:mb-0 lg:w-full lg:max-w-5xl lg:grid-cols-4 lg:text-left">
-        <a
-          href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Docs{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Find in-depth information about Next.js features and API.
-          </p>
-        </a>
-
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Learn{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Learn about Next.js in an interactive course with&nbsp;quizzes!
-          </p>
-        </a>
-
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Templates{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Explore starter templates for Next.js.
-          </p>
-        </a>
-
-        <a
-          href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Deploy{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-balance text-sm opacity-50">
-            Instantly deploy your Next.js site to a shareable URL with Vercel.
-          </p>
-        </a>
-      </div>
+      <footer className="mt-20 text-center text-[#2a2a38] text-xs">
+        Built with Next.js · OMDB API
+      </footer>
     </main>
-  );
+  )
 }
